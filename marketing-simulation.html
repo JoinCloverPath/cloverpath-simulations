@@ -501,7 +501,11 @@
             }
         }
 
-        async function saveProgress(currentSection) {
+        function saveProgress(currentSection) {
+            return cpInLine(() => cpSaveProgressNow(currentSection));
+        }
+
+        async function cpSaveProgressNow(currentSection) {
             if (!supabaseClient || !userEmail) return;
 
             const formData = {};
@@ -525,8 +529,10 @@
                     }, { onConflict: 'user_email,simulation_type' });
 
                 if (error) throw error;
+                if (!cpFinished) cpSaveNotice('');
             } catch (error) {
                 console.warn('Could not save progress:', error);
+                cpProgressFailed();
             }
         }
     </script>
@@ -1087,83 +1093,138 @@
         const SIM_ID   = 'marketing';         // short key used by admin dashboard
 
         let supabaseClient;
+
+        // ─── LOGIN HANDED OVER BY THE CLOVERPATH PAGE ───────────────────
+        // This page runs inside a frame on clover-path.com, so it asks that page
+        // for the student's login. Only a real clover-path.com page is trusted.
+        let cpToken = null;
+        let cpTouched = false;      // the student has started typing on this page
+        let cpFinished = false;     // results are being saved, or have been saved
+        let cpRetrySave = null;
+        let cpWaiting = [];
+
+        window.addEventListener('message', function (event) {
+            if (event.source !== window.parent) return;
+            if (!/^https:\/\/([a-z0-9-]+\.)*clover-path\.com$/i.test(event.origin || '')) return;
+            const d = event.data;
+            if (!d || d.type !== 'CP_SIM_LOGIN' || typeof d.access_token !== 'string') return;
+            cpToken = d.access_token;
+            cpWaiting.splice(0).forEach(done => done());
+        });
+
+        document.addEventListener('input', () => { cpTouched = true; }, true);
+
+        function cpReadToken() {
+            try {
+                const part = cpToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+                return JSON.parse(decodeURIComponent(escape(atob(part))));
+            } catch (e) { return null; }
+        }
+
+        function cpTokenIsFresh() {
+            const info = cpToken && cpReadToken();
+            return !!(info && info.exp && info.exp * 1000 - Date.now() > 60000);
+        }
+
+        // Ask the page around us for the login, repeating until it answers.
+        function cpAskForLogin(waitMs) {
+            if (window.parent === window) return Promise.resolve();
+            return new Promise(resolve => {
+                const ask = () => window.parent.postMessage({ type: 'CP_SIM_LOGIN_REQUEST' }, '*');
+                const again = setInterval(ask, 500);
+                const stop = setTimeout(finish, waitMs);
+                function finish() { clearInterval(again); clearTimeout(stop); resolve(); }
+                cpWaiting.push(finish);
+                ask();
+            });
+        }
+
+        async function cpAccessToken() {
+            if (!cpTokenIsFresh()) await cpAskForLogin(8000);
+            return cpToken;
+        }
+
+        // Saves run one at a time, so an older save can never land on top of a newer one.
+        let cpLine = Promise.resolve();
+        function cpInLine(job) {
+            const run = cpLine.then(job, job);
+            cpLine = run.catch(() => {});
+            return run;
+        }
+
+        function cpSaveNotice(text) {
+            let box = document.getElementById('cpSaveNotice');
+            if (!text) { if (box) box.remove(); return; }
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'cpSaveNotice';
+                box.setAttribute('role', 'alert');
+                box.style.cssText = 'margin:0 0 16px;padding:14px 18px;border-radius:8px;background:#fff4e5;border:1px solid #f0b45c;color:#7a4a00;font-size:15px;line-height:1.5;';
+                document.body.insertBefore(box, document.body.firstChild);
+            }
+            box.textContent = text + ' ';
+            if (cpRetrySave) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = 'Try saving again';
+                btn.style.cssText = 'margin-left:6px;padding:6px 14px;border:none;border-radius:6px;background:#008208;color:#fff;font-size:14px;font-weight:600;cursor:pointer;width:auto;';
+                btn.onclick = () => { btn.disabled = true; btn.textContent = 'Saving...'; cpRetrySave(); };
+                box.appendChild(btn);
+            }
+        }
+
+        function cpProgressFailed() {
+            if (!cpFinished) cpSaveNotice('Your work is not being saved right now. Refresh the page, and log in again if asked.');
+        }
+        function cpResultsFailed() {
+            cpSaveNotice('Your results could not be saved.');
+        }
         let userEmail      = null;
         let organizationId = null;
 
         function initSupabase() {
-            if (typeof window.supabase === 'undefined') {
-                const script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-                script.onload = () => {
-                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
-                    
-                    // Keep session alive
-                    supabaseClient.auth.getSession().then(({ data: { session } }) => {
-                        if (session) {
-                            // Session exists, keep it refreshed
-                            setInterval(async () => {
-                                await supabaseClient.auth.refreshSession();
-                            }, 5 * 60 * 1000); // Refresh every 5 minutes
-                        }
-                    });
-                    getUser();
-                };
-                document.head.appendChild(script);
-            } else {
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
-                    
-                    // Keep session alive
-                    supabaseClient.auth.getSession().then(({ data: { session } }) => {
-                        if (session) {
-                            // Session exists, keep it refreshed
-                            setInterval(async () => {
-                                await supabaseClient.auth.refreshSession();
-                            }, 5 * 60 * 1000); // Refresh every 5 minutes
-                        }
-                    });
+            const start = () => {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { accessToken: cpAccessToken });
                 getUser();
-            }
+            };
+            if (window.supabase && window.supabase.createClient) { start(); return; }
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+            script.onload = start;
+            script.onerror = () => cpProgressFailed();
+            document.head.appendChild(script);
         }
 
         // ─── HELPER: Get organization_id from profiles ──────────
-        async function getUserOrganizationId(email) {
-            if (!email) return null;
-            
-            try {
+        async function getUserOrganizationId(userId) {
+            // Returns the school's ID, or null for a student with no school.
+            // Tries twice, because staff cannot see results saved without it.
+            for (let attempt = 0; attempt < 2; attempt++) {
                 const { data, error } = await supabaseClient
                     .from('profiles')
                     .select('organization_id')
-                    .eq('email', email)
-                    .single();
-                
-                if (error || !data) return null;
-                return data.organization_id; // Will be null for B2C, UUID for B2B
-            } catch (err) {
-                console.error('Error fetching organization_id:', err);
-                return null;
+                    .eq('id', userId)
+                    .maybeSingle();
+                if (!error) return data ? data.organization_id : null;
+                console.error('Error fetching organization_id:', error);
             }
+            throw new Error('Could not read the student profile');
         }
 
-        // ─── AUTH — Supabase session first, URL param fallback ──────────
+        // ─── WHO IS THE STUDENT (from the login the page handed over) ───
         async function getUser() {
+            if (userEmail) return true;
             try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-
-                if (session?.user) {
-                    userEmail = session.user.email;
-                    organizationId = await getUserOrganizationId(userEmail);
-                    return;
-                }
-
-                // Fallback: email passed via URL param (e.g. from Webflow embed)
-                const urlParams = new URLSearchParams(window.location.search);
-                const emailParam = urlParams.get('email');
-                if (emailParam) {
-                    userEmail = emailParam;
-                    organizationId = await getUserOrganizationId(userEmail);
-                }
+                if (!cpTokenIsFresh()) await cpAskForLogin(20000);
+                const info = cpToken && cpReadToken();
+                if (!info || !info.email || !info.sub) { cpProgressFailed(); return false; }
+                organizationId = await getUserOrganizationId(info.sub);
+                userEmail = info.email;
+                return true;
             } catch (error) {
                 console.error('Error getting user:', error);
+                cpProgressFailed();
+                return false;
             }
         }
 
@@ -1688,11 +1749,16 @@
             setTimeout(window.sendHeightToParent, 300);
         }
 
-        async function saveResults(total, s1, s2, s3, s4, keyAnswers) {
-            if (!supabaseClient || !userEmail) {
-                console.warn('Cannot save results: missing Supabase client or user email');
-                return;
-            }
+        function saveResults(total, s1, s2, s3, s4, keyAnswers) {
+            // Take the answers down now and keep them, so a failed save can be tried again.
+            clearTimeout(window.saveTimeout);
+            cpFinished = true;
+            cpRetrySave = () => cpInLine(() => cpSaveResultsNow(total, s1, s2, s3, s4, keyAnswers));
+            return cpRetrySave();
+        }
+
+        async function cpSaveResultsNow(total, s1, s2, s3, s4, keyAnswers) {
+            if (!supabaseClient || !(await getUser())) { cpResultsFailed(); return; }
 
             try {
                 // 1. Insert new row to simulation_results (creates new attempt each time)
@@ -1716,6 +1782,8 @@
                     });
 
                 if (resError) throw resError;
+                cpRetrySave = null;   // the score is saved, so never insert it twice
+                cpSaveNotice('');
 
                 // 2. Update progress row to completed (keep upsert here - only one progress record needed)
                 const { error: progError } = await supabaseClient
@@ -1732,6 +1800,7 @@
 
             } catch (error) {
                 console.error('Error saving results:', error);
+                if (cpRetrySave) cpResultsFailed();
             }
         }
 
@@ -1777,6 +1846,11 @@ ${document.getElementById('detailedFeedback').innerText}
                     }
                 });
                 
+                // A new attempt is not finished yet
+                cpFinished = false;
+                cpRetrySave = null;
+                cpSaveNotice('');
+
                 // Reset to first section
                 currentSection = 0;
                 showSection(currentSection);
