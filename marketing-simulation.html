@@ -1220,6 +1220,7 @@
                 if (!info || !info.email || !info.sub) { cpProgressFailed(); return false; }
                 organizationId = await getUserOrganizationId(info.sub);
                 userEmail = info.email;
+                await loadProgress();
                 return true;
             } catch (error) {
                 console.error('Error getting user:', error);
@@ -1227,6 +1228,43 @@
                 return false;
             }
         }
+
+        // ─── REOPEN SAVED WORK ──────────────────────────────────────────
+        async function loadProgress() {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('simulation_progress')
+                    .select('*')
+                    .eq('user_email', userEmail)
+                    .eq('simulation_type', SIM_TYPE)
+                    .maybeSingle();
+                if (error) throw error;
+
+                // A finished simulation starts fresh. Never overwrite work already started.
+                if (!data || data.status === 'completed' || cpTouched || cpFinished) return;
+
+                const saved = data.progress_data || {};
+                Object.keys(saved).forEach(key => {
+                    const el = document.getElementById(key);
+                    if (el) {
+                        el.type === 'checkbox' ? (el.checked = saved[key]) : (el.value = saved[key]);
+                    }
+                });
+                if (typeof updateBudgetTotal === 'function') updateBudgetTotal();
+                if (data.current_section) window.showSection(Math.min(data.current_section, 4));
+            } catch (error) {
+                console.error('Error loading progress:', error);
+            }
+        }
+
+        // Save 2 seconds after the student stops typing
+        document.addEventListener('input', () => {
+            clearTimeout(window.saveTimeout);
+            window.saveTimeout = setTimeout(() => {
+                const open = [1, 2, 3, 4].find(n => document.getElementById('section' + n)?.classList.contains('active'));
+                if (open) saveProgress(open);
+            }, 2000);
+        });
 
         // Update budget total dynamically
         function updateBudgetTotal() {
