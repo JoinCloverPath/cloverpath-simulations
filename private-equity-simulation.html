@@ -2438,7 +2438,7 @@
                 feedback += '<p><strong>✗ EBITDA Growth % (0/3):</strong> Incorrect. Calculate: ($63M - $28M) / $28M = 125%.</p>';
             }
 
-            // Q6: Investment thesis (10 points)
+            // Q6: Investment thesis (13 points)
             const thesisWordCount = investmentThesis.trim().split(/\s+/).length;
             const has92000 = investmentThesis.includes('92,000') || investmentThesis.includes('92000');
             const hasFragmentation = investmentThesis.toLowerCase().includes('fragment');
@@ -2454,11 +2454,12 @@
             if (hasLevers) thesisScore += 2;
             if (hasRecurring) thesisScore += 1;
 
-            section2Score += Math.min(10, thesisScore);
+            const thesisPoints = Math.round(Math.min(10, thesisScore) * 13 / 10 * 10) / 10;   // worth 13, so the section adds up to its total
+            section2Score += thesisPoints;
             if (thesisScore >= 8) {
-                feedback += '<p><strong>✓ Investment Thesis (' + Math.min(10, thesisScore) + '/10):</strong> Comprehensive thesis covering market opportunity, platform advantages, and value creation levers.</p>';
+                feedback += '<p><strong>✓ Investment Thesis (' + thesisPoints.toFixed(1) + '/13):</strong> Comprehensive thesis covering market opportunity, platform advantages, and value creation levers.</p>';
             } else {
-                feedback += '<p><strong>⚠ Investment Thesis (' + Math.min(10, thesisScore) + '/10):</strong> Good foundation but missing key elements. Include: market fragmentation (92,000 operators), Summit\'s 19.3% margin advantage, 5 value levers with dollar impacts.</p>';
+                feedback += '<p><strong>⚠ Investment Thesis (' + thesisPoints.toFixed(1) + '/13):</strong> Good foundation but missing key elements. Include: market fragmentation (92,000 operators), Summit\'s 19.3% margin advantage, 5 value levers with dollar impacts.</p>';
             }
 
             feedback += '</div>';
@@ -2510,7 +2511,7 @@
                 feedback += '<p><strong>✗ Base Case MOIC (0/3):</strong> Incorrect. Base Case shows 3.2x MOIC.</p>';
             }
 
-            // Q9: Returns analysis (10 points)
+            // Q9: Returns analysis (13 points)
             const returnsWordCount = returnsAnalysis.trim().split(/\s+/).length;
             const has9point5x = returnsAnalysis.includes('9.5');
             const has265M = returnsAnalysis.includes('265');
@@ -2526,11 +2527,12 @@
             if (hasCalculation) returnsScore += 2;
             if (hasTarget) returnsScore += 1.5;
 
-            section3Score += Math.min(10, returnsScore);
+            const returnsPoints = Math.round(Math.min(10, returnsScore) * 13 / 10 * 10) / 10;   // worth 13, so the section adds up to its total
+            section3Score += returnsPoints;
             if (returnsScore >= 8) {
-                feedback += '<p><strong>✓ Returns Analysis (' + Math.min(10, returnsScore) + '/10):</strong> Thorough explanation of multiple expansion logic and return attractiveness.</p>';
+                feedback += '<p><strong>✓ Returns Analysis (' + returnsPoints.toFixed(1) + '/13):</strong> Thorough explanation of multiple expansion logic and return attractiveness.</p>';
             } else {
-                feedback += '<p><strong>⚠ Returns Analysis (' + Math.min(10, returnsScore) + '/10):</strong> Good analysis but needs more detail. Explain why 9.5x exit justified ($265M scale, 23.8% margins), show equity value calculation ($63M × 9.5x - $55M debt), compare to PE return targets.</p>';
+                feedback += '<p><strong>⚠ Returns Analysis (' + returnsPoints.toFixed(1) + '/13):</strong> Good analysis but needs more detail. Explain why 9.5x exit justified ($265M scale, 23.8% margins), show equity value calculation ($63M × 9.5x - $55M debt), compare to PE return targets.</p>';
             }
 
             feedback += '</div>';
@@ -2568,16 +2570,16 @@
                 feedback += '<p><strong>⚠ Risk Mitigation (' + Math.min(5, mitigationScore) + '/5):</strong> Needs more detail. Primary mitigations: CPI-linked pricing escalators in 90% of contracts, internal training programs.</p>';
             }
 
-            // Q11: Exit strategy (5 points)
+            // Q11: Exit strategy (7 points)
             if (exitStrategy === 'strategic') {
-                section4Score += 5;
-                feedback += '<p><strong>✓ Recommended Exit (5/5):</strong> Correct. Strategic sale (60% probability) is the primary recommended exit.</p>';
+                section4Score += 7;
+                feedback += '<p><strong>✓ Recommended Exit (7/7):</strong> Correct. Strategic sale (60% probability) is the primary recommended exit.</p>';
             } else {
                 section4Score += 0;
-                feedback += '<p><strong>✗ Recommended Exit (0/5):</strong> Incorrect. Materials recommend Strategic Sale as primary exit strategy (60% probability).</p>';
+                feedback += '<p><strong>✗ Recommended Exit (0/7):</strong> Incorrect. Materials recommend Strategic Sale as primary exit strategy (60% probability).</p>';
             }
 
-            // Q12: Final recommendation (7 points)
+            // Q12: Final recommendation (10 points)
             const recWordCount = finalRecommendation.trim().split(/\s+/).length;
             const hasInvestPass = finalRecommendation.toLowerCase().includes('invest') || finalRecommendation.toLowerCase().includes('recommend');
             const hasValuation = finalRecommendation.includes('8.5') || finalRecommendation.includes('28%');
@@ -2594,11 +2596,12 @@
             if (hasRisks) recScore += 0.5;
             if (hasExit) recScore += 0.5;
 
-            section4Score += Math.min(7, recScore);
+            const recPoints = Math.round(Math.min(7, recScore) * 10 / 7 * 10) / 10;   // worth 10, so the section adds up to its total
+            section4Score += recPoints;
             if (recScore >= 6) {
-                feedback += '<p><strong>✓ Final Recommendation (' + Math.min(7, recScore) + '/7):</strong> Comprehensive investment recommendation with supporting rationale.</p>';
+                feedback += '<p><strong>✓ Final Recommendation (' + recPoints.toFixed(1) + '/10):</strong> Comprehensive investment recommendation with supporting rationale.</p>';
             } else {
-                feedback += '<p><strong>⚠ Final Recommendation (' + Math.min(7, recScore) + '/7):</strong> Good start but needs more detail. Include: invest/pass decision, valuation assessment (8.5x vs. 11.9x median), return profile (26% IRR base, 19% bear), key risks and mitigations, exit confidence.</p>';
+                feedback += '<p><strong>⚠ Final Recommendation (' + recPoints.toFixed(1) + '/10):</strong> Good start but needs more detail. Include: invest/pass decision, valuation assessment (8.5x vs. 11.9x median), return profile (26% IRR base, 19% bear), key risks and mitigations, exit confidence.</p>';
             }
 
             feedback += '</div>';

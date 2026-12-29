@@ -1993,11 +1993,11 @@
             const medianEBITDAMultiple = parseFloat(document.getElementById('medianEBITDAMultiple')?.value) || 0;
             const multipleExplanation = document.getElementById('multipleExplanation')?.value || '';
 
-            // Median EV/Revenue (5 points)
+            // Median EV/Revenue (4 points)
             if (medianRevMultiple === ANSWER_KEY.medianRevMultiple) {
-                score1 += 5;
+                score1 += 4;
             } else if (Math.abs(medianRevMultiple - ANSWER_KEY.medianRevMultiple) < 0.5) {
-                score1 += 3;
+                score1 += 2;
             } else if (medianRevMultiple > 0) {
                 score1 += 1;
                 feedback.push({
@@ -2006,10 +2006,10 @@
                 });
             }
 
-            // Implied EV calculation (6 points)
+            // Implied EV calculation (5 points)
             const correctImpliedEV = 32.5 * ANSWER_KEY.medianRevMultiple; // 292.5
             if (Math.abs(impliedEVRevenue - correctImpliedEV) < 5) {
-                score1 += 6;
+                score1 += 5;
             } else if (Math.abs(impliedEVRevenue - correctImpliedEV) < 15) {
                 score1 += 3;
                 feedback.push({
@@ -2020,11 +2020,11 @@
                 score1 += 1;
             }
 
-            // Size discount (4 points)
+            // Size discount (3 points)
             if (sizeDiscount === ANSWER_KEY.sizeDiscount) {
-                score1 += 4;
-            } else if (sizeDiscount === 10 || sizeDiscount === 20) {
                 score1 += 3;
+            } else if (sizeDiscount === 10 || sizeDiscount === 20) {
+                score1 += 2;
             } else if (sizeDiscount >= 0) {
                 score1 += 1;
             }
@@ -2048,15 +2048,15 @@
                 score1 += 1;
             }
 
-            // Multiple explanation (7 points)
+            // Multiple explanation (5 points)
             const expWords = countWords(multipleExplanation);
             const hasExpKeywords = hasKeywords(multipleExplanation, ANSWER_KEY.requiredKeywords.multipleExplanation, 3);
             if (expWords >= 80 && hasExpKeywords) {
-                score1 += 7;
+                score1 += 5;
             } else if (expWords >= 60) {
-                score1 += 4;
+                score1 += 3;
             } else {
-                score1 += 2;
+                score1 += 1;
             }
 
             // SECTION 2: Precedent Transactions (15 points)

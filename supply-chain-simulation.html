@@ -2328,7 +2328,7 @@
                 feedback += '<p><strong>✗ Total Quality Cost (0/6):</strong> Incorrect. Add rework, scrap, and customer returns from Bottleneck #3.</p>';
             }
 
-            // Q6: Capacity interaction explanation (5 points)
+            // Q6: Capacity interaction explanation (8 points)
             const capacityWordCount = capacityInteraction.trim().split(/\s+/).length;
             const has94Capacity = capacityInteraction.includes('94');
             const hasOvertime = capacityInteraction.includes('1.8') || capacityInteraction.includes('overtime');
@@ -2342,11 +2342,12 @@
             if (hasRushOrders) capacityScore += 1;
             if (hasRework) capacityScore += 0.5;
 
-            section2Score += Math.min(5, capacityScore);
+            const capacityPoints = Math.round(Math.min(5, capacityScore) * 8 / 5 * 10) / 10;   // worth 8, so the section adds up to its total
+            section2Score += capacityPoints;
             if (capacityScore >= 4) {
-                feedback += '<p><strong>✓ Capacity Interaction (' + Math.min(5, capacityScore).toFixed(1) + '/5):</strong> Good explanation of how bottlenecks interact and amplify problems.</p>';
+                feedback += '<p><strong>✓ Capacity Interaction (' + capacityPoints.toFixed(1) + '/8):</strong> Good explanation of how bottlenecks interact and amplify problems.</p>';
             } else {
-                feedback += '<p><strong>⚠ Capacity Interaction (' + Math.min(5, capacityScore).toFixed(1) + '/5):</strong> Needs more detail on how 94% utilization, quality defects, and lead times create compounding effects. Reference $1.8M overtime, $6M turned away, and rework impact.</p>';
+                feedback += '<p><strong>⚠ Capacity Interaction (' + capacityPoints.toFixed(1) + '/8):</strong> Needs more detail on how 94% utilization, quality defects, and lead times create compounding effects. Reference $1.8M overtime, $6M turned away, and rework impact.</p>';
             }
 
             feedback += '</div>';

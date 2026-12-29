@@ -2583,7 +2583,7 @@
                 feedback += '<p><strong>✗ Omnichannel IRR (0/3):</strong> Incorrect. Materials state 42% IRR for Option 1.</p>';
             }
 
-            // Q9: Strategy comparison (10 points)
+            // Q9: Strategy comparison (13 points)
             const compWordCount = strategyComparison.trim().split(/\s+/).length;
             const hasNPV38 = strategyComparison.includes('38.2') || strategyComparison.includes('38');
             const hasNPV21 = strategyComparison.includes('21.5') || strategyComparison.includes('21');
@@ -2601,13 +2601,14 @@
             if (hasInvestment) compScore += 1;
             if (hasAddressable) compScore += 1;
 
-            section3Score += compScore;
+            const compPoints = Math.round(Math.min(10, compScore) * 13 / 10 * 10) / 10;   // worth 13, so the section adds up to its total
+            section3Score += compPoints;
             if (compScore >= 8) {
-                feedback += '<p><strong>✓ Strategy Comparison (' + compScore + '/10):</strong> Comprehensive financial and strategic justification.</p>';
+                feedback += '<p><strong>✓ Strategy Comparison (' + compPoints.toFixed(1) + '/13):</strong> Comprehensive financial and strategic justification.</p>';
             } else if (compScore >= 5) {
-                feedback += '<p><strong>⚠ Strategy Comparison (' + compScore + '/10):</strong> Good analysis but missing key elements. Include NPV comparison ($38.2M vs. $21.5M), investment ($24.1M vs. $87.6M), and 45% customer defection to online.</p>';
+                feedback += '<p><strong>⚠ Strategy Comparison (' + compPoints.toFixed(1) + '/13):</strong> Good analysis but missing key elements. Include NPV comparison ($38.2M vs. $21.5M), investment ($24.1M vs. $87.6M), and 45% customer defection to online.</p>';
             } else {
-                feedback += '<p><strong>✗ Strategy Comparison (' + compScore + '/10):</strong> Insufficient justification. Must compare financial metrics AND explain why omnichannel addresses root cause.</p>';
+                feedback += '<p><strong>✗ Strategy Comparison (' + compPoints.toFixed(1) + '/13):</strong> Insufficient justification. Must compare financial metrics AND explain why omnichannel addresses root cause.</p>';
             }
 
             feedback += '</div>';
